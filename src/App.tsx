@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { matchPath, NavLink, Route, Routes, useLocation, useNavigate } from 'react-router'
 import { Home } from './screens/Home'
 import { History } from './screens/History'
@@ -11,6 +11,8 @@ import { Icon, type IconName } from './components/Icon'
 import { AddOptions } from './components/AddOptions'
 import { haptic, Sheet, Toaster } from './components/ui'
 import { putFiles } from './lib/inbox'
+import { applyPendingUpdate } from './lib/update'
+import { useStorageStuck } from './lib/storageHealth'
 
 const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/', label: 'Home', icon: 'home' },
@@ -19,6 +21,12 @@ const TABS: { to: string; label: string; icon: IconName }[] = [
   { to: '/settings', label: 'Settings', icon: 'settings' },
 ]
 
+/** Reloading is safe anywhere except while adding or editing an expense. */
+export const isSafeToReload = () => {
+  const path = window.location.hash.replace(/^#/, '').split('?')[0] || '/'
+  return !/^\/(add|expense)\b/.test(path)
+}
+
 export function App() {
   const location = useLocation()
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -26,8 +34,23 @@ export function App() {
   const isTab = TABS.some((t) => matchPath({ path: t.to, end: true }, location.pathname))
   const showFab = isTab && location.pathname !== '/settings'
 
+  useEffect(() => applyPendingUpdate(isSafeToReload), [location.pathname])
+  const storageStuck = useStorageStuck()
+
   return (
-    <div className={`app ${isTab ? 'has-nav' : ''}`}>
+    <div className={`app ${isTab ? 'has-nav' : ''} ${showFab ? 'has-fab' : ''}`}>
+      {storageStuck && (
+        <div className="notice storage-banner" role="alert">
+          <Icon name="alert" size={22} />
+          <div className="grow">
+            <strong>Storage is busy</strong>
+            <div className="small" style={{ marginTop: 4 }}>
+              Another copy of the app is holding it (often a Chrome tab with this site). Close it, or go to Android
+              Settings → Apps → Chrome → Force stop, then reopen Expenses. Your data is safe.
+            </div>
+          </div>
+        </div>
+      )}
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/history" element={<History />} />

@@ -53,7 +53,7 @@ const RESPONSE_SCHEMA = {
       items: {
         type: 'OBJECT',
         properties: {
-          name: { type: 'STRING', description: 'Item name as printed' },
+          name: { type: 'STRING', description: 'Item name as printed, in English (translated if printed in Tamil or another language)' },
           brand: { type: 'STRING', nullable: true },
           product: { type: 'STRING', description: 'Generic product name without brand or size, e.g. "Toned milk", "Basmati rice", "Paneer butter masala"' },
           quantity: { type: 'NUMBER', description: 'Number of packs/pieces/plates bought' },
@@ -100,6 +100,7 @@ Rules:
 - Date: Indian bills print dates as DD/MM/YY or DD/MM/YYYY (19/09/26 is 19 September 2026). Give day and month even when the year is missing ("Order delivered on September 4" → day 4, month 9, year null).
 - merchant is the restaurant or store, not the delivery app.
 - unclear: true for any item whose name, quantity or price you had to guess (blurry, cut off, covered by a finger). Otherwise false.
+- Language: write every text field (merchant, name, product, note) in English, using the Latin alphabet. If the bill or note is in Tamil or any other Indian language, translate it to English (e.g. "தக்காளி" → "Tomato", "பால்" → "Milk"); keep brand and shop names as they are, written in English letters. Never answer in Hindi or Devanagari.
 - note: anything else worth flagging (e.g. "image cut off, total not visible"), else null.
 
 Known products: ${knownProducts.length ? knownProducts.join(', ') : '(none yet)'}`

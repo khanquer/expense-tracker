@@ -19,6 +19,11 @@ export function Settings() {
       <SectionLabel>About</SectionLabel>
       <div className="group">
         <Row icon="phone" title="Install on your phone" sub="Chrome menu ⋮ → Add to Home screen. Then share screenshots straight to Expenses." />
+        <Row
+          icon="sparkle"
+          title={`Version ${__APP_VERSION__}`}
+          sub={`Built ${new Date(__BUILD_TIME__).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' })}`}
+        />
       </div>
     </div>
   )

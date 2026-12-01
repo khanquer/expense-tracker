@@ -8,6 +8,7 @@ import {
   FEE_LABELS,
   itemsSubtotal,
   netFees,
+  currentSaveStep,
   saveDraft,
   validate,
   type Draft,
@@ -106,6 +107,10 @@ export function ExpenseForm({ initial, title, onSaved, onCancel, summaryFirst, n
     setSaving(true)
     try {
       const { id, warning } = await withTimeout(saveDraft(final), 20_000, "Saving didn't finish after 20 seconds")
+        .catch((err: Error) => {
+          // Say where it got stuck, and on which build, so a failure on the phone can be diagnosed.
+          throw new Error(`${err.message}. Stuck ${currentSaveStep()}. Version ${__APP_VERSION__}`)
+        })
       onSaved(id, final.total, warning)
     } catch (err) {
       // Show the real reason: it's the only way to diagnose a failure on the phone.

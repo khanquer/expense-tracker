@@ -2,10 +2,24 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { VitePWA } from 'vite-plugin-pwa'
+import { execSync } from 'node:child_process'
+
+function commitHash() {
+  if (process.env.GITHUB_SHA) return process.env.GITHUB_SHA.slice(0, 7)
+  try {
+    return execSync('git rev-parse --short HEAD').toString().trim()
+  } catch {
+    return 'dev'
+  }
+}
 
 export default defineConfig({
   // Relative base so the build works from any static host path (e.g. GitHub Pages).
   base: './',
+  define: {
+    __APP_VERSION__: JSON.stringify(commitHash()),
+    __BUILD_TIME__: JSON.stringify(new Date().toISOString()),
+  },
   plugins: [
     react(),
     VitePWA({
@@ -13,7 +27,8 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.ts',
       registerType: 'autoUpdate',
-      injectRegister: 'auto',
+      // Registered from src/lib/update.ts so updates can wait until the user isn't mid-entry.
+      injectRegister: false,
       devOptions: { enabled: true, type: 'module' },
       manifest: {
         name: 'Expense Tracker',

@@ -149,6 +149,11 @@ async function findProductByName(name: string) {
   return db.products.filter((p) => nameKey(p.name) === key).first()
 }
 
+let saveStep = ''
+
+/** What a save in progress is doing, for diagnosing a save that never finishes. */
+export const currentSaveStep = () => saveStep
+
 export interface SaveResult {
   id: string
   /** Set when the expense saved but something optional (the receipt photo) didn't. */
@@ -164,9 +169,12 @@ export async function saveDraft(d: Draft): Promise<SaveResult> {
   const items = d.items.filter((i) => i.name.trim() || i.price)
   const now = Date.now()
   const expenseId = d.id ?? newId()
+  saveStep = 'reading the existing expense'
   const existing = d.id ? await db.expenses.get(d.id) : undefined
 
+  saveStep = 'waiting for the database to accept a write'
   await db.transaction('rw', [db.expenses, db.items, db.products, db.aliases], async () => {
+    saveStep = 'writing the expense'
     const expense: Expense = {
       id: expenseId,
       date: d.date,
@@ -187,7 +195,9 @@ export async function saveDraft(d: Draft): Promise<SaveResult> {
     )
     await db.items.where('expenseId').equals(expenseId).delete()
     for (const [idx, item] of items.entries()) {
+      saveStep = `matching item ${idx + 1} of ${items.length} to a product`
       const productId = await resolveProduct(item, now)
+      saveStep = `writing item ${idx + 1} of ${items.length}`
       const row: Item = {
         id: item.key,
         expenseId,
@@ -206,7 +216,9 @@ export async function saveDraft(d: Draft): Promise<SaveResult> {
       }
       await db.items.put(row)
     }
+    saveStep = 'finishing the write'
   })
+  saveStep = 'tidying up photos'
 
   // Images the user removed while editing.
   const removed = existing?.imageIds.filter((id) => !d.imageIds.includes(id)) ?? []

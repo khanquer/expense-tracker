@@ -918,6 +918,11 @@ select.input {
   border-radius: 10px;
 }
 
+.app.has-fab .toast {
+  /* Sit above the + button so a toast never covers it. */
+  bottom: calc(var(--nav-h) + env(safe-area-inset-bottom) + 16px + 60px + 12px);
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
@@ -1329,4 +1334,11 @@ select.input {
   text-align: left;
   font-size: 0.85rem;
   color: var(--muted);
+}
+
+.storage-banner {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  margin: env(safe-area-inset-top) 12px 0;
 }

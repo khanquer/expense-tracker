@@ -7,7 +7,7 @@ import { AddOptions } from '../components/AddOptions'
 import { Icon } from '../components/Icon'
 import { AppBar, haptic, toast, useObjectUrl } from '../components/ui'
 import { db, getSetting } from '../db'
-import { applyLearning, deleteExpense, emptyDraft, type Draft } from '../lib/draft'
+import { applyLearning, emptyDraft, type Draft } from '../lib/draft'
 import { extractFromImages, extractFromText, type ExtractResult } from '../lib/gemini'
 import { compressImage } from '../lib/image'
 import { takeFiles } from '../lib/inbox'
@@ -152,7 +152,9 @@ export function Add() {
         }
         onSaved={(id, total, warning) => {
           haptic()
-          toast(warning ?? `Saved ${money(total)}`, { label: 'Undo', run: () => void deleteExpense(id) })
+          // "View" rather than "Undo": an accidental tap must not throw the expense away.
+          // It can still be deleted from the expense screen, which asks first.
+          toast(warning ?? `Saved ${money(total)}`, { label: 'View', run: () => navigate(`/expense/${id}`) })
           leave()
         }}
         onCancel={leave}
